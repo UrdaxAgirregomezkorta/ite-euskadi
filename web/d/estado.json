@@ -3,7 +3,17 @@
  "provincias": {
   "gipuzkoa": {
    "edificios": 69082,
-   "modificado": null,
+   "modificado": "Thu, 24 Dec 2026 06:20:12 GMT",
+   "actualizado": "2026-12-24"
+  },
+  "araba": {
+   "edificios": 50252,
+   "modificado": "Thu, 24 Dec 2026 06:19:23 GMT",
+   "actualizado": "2026-12-24"
+  },
+  "bizkaia": {
+   "edificios": 95140,
+   "modificado": "Thu, 24 Dec 2026 06:21:56 GMT",
    "actualizado": "2026-12-24"
   }
  }
