@@ -106,6 +106,24 @@ def transformar(ruta):
     return out
 
 
+def generar_mapa(indice, paso=500):
+    """Agrupa los edificios en celdas de 500 m para el mapa de la portada."""
+    celdas, tot = {}, [0, 0, 0]
+    for k, i in enumerate(indice):
+        for r in leer(SALIDA / f"{i[0]}.json", []):
+            mal = r[7] in ("S1", "S2", "S3")
+            tot[0] += 1
+            tot[1] += mal
+            tot[2] += r[7] in ("PE", "PC") and not r[8]
+            if 460000 < r[15] < 606000 and 4695000 < r[16] < 4815000:
+                c = celdas.setdefault((r[15] // paso, r[16] // paso), [0, 0, {}])
+                c[0] += 1
+                c[1] += mal
+                c[2][k] = c[2].get(k, 0) + 1
+    lista = [[x, y, c[0], c[1], max(c[2], key=c[2].get)] for (x, y), c in sorted(celdas.items())]
+    escribir(SALIDA / "mapa.json", json.dumps({"paso": paso, "total": tot, "celdas": lista}, separators=(",", ":")))
+
+
 def main():
     est = leer(SALIDA / "estado.json", {"version": VERSION, "provincias": {}})
     indice = leer(SALIDA / "indice.json", [])            # [slug, municipio, nº edificios, provincia]
@@ -156,6 +174,8 @@ def main():
         escribir(SALIDA / "indice.json", json.dumps(sorted(indice, key=lambda i: slug(i[1])), ensure_ascii=False, separators=(",", ":")))
         escribir(SALIDA / "novedades.json", json.dumps([n for n in novedades if n[0] >= lim], separators=(",", ":")))
         escribir(SALIDA / "estado.json", json.dumps(est, ensure_ascii=False, indent=1))
+    if tocado or not (SALIDA / "mapa.json").exists():
+        generar_mapa(leer(SALIDA / "indice.json", []))
     if fallos:
         Path("fallos.txt").write_text("\n".join(fallos), "utf-8")
 
