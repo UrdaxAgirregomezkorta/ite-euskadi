@@ -64,7 +64,7 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;pad
 <div class="ley"><span><i style="background:#8f1d1d"></i>Defectos fuera de plazo</span><span><i style="background:#e3b341"></i>ITE sin hacer o caducada</span><span><i style="background:#8a8a86"></i>Resto de edificios</span></div></section>
 <style>#mapa .mt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#lm{margin-bottom:8px}#map{height:400px;border:1px solid var(--con);background:#e9e9e6;z-index:0;cursor:auto}#map .leaflet-container,#map{font:14px/1.4 "Source Sans 3",system-ui,sans-serif}
 .ley{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:15px;color:var(--soft)}.ley span{display:flex;align-items:center;gap:7px}.ley i{width:13px;height:13px;border-radius:50%;flex:none}
-#map .leaflet-tooltip{background:#fff;color:#1b1b1b;border:0;border-radius:2px;font-size:15px;font-weight:600;box-shadow:0 2px 8px #0005}#map .leaflet-bar a{width:44px;height:44px;line-height:44px;color:#1b1b1b;background:#fff}
+#map .leaflet-tile-pane{filter:grayscale(.9) contrast(.92) brightness(1.04)}#map .leaflet-tooltip{background:#fff;color:#1b1b1b;border:0;border-radius:2px;font-size:15px;font-weight:600;box-shadow:0 2px 8px #0005}#map .leaflet-bar a{width:44px;height:44px;line-height:44px;color:#1b1b1b;background:#fff}
 .pin{border-radius:50%;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #fff,0 0 0 5px #1b1b1b55;box-sizing:border-box}</style></div></main>
 <style>
 #hoja{background:var(--pale);padding-block:36px 40px}#hoja .t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;max-width:860px}#hoja .t h2{flex:1 1 240px}
@@ -150,8 +150,7 @@ let M,ML,MR,MS,mm_='',ms_=null,MB,cerca=0;
 const rad=()=>{const z=M.getZoom();return z<14?2.5:z<16?4:z<17?6:8};
 function map(){if(!mun||!window.L)return;const A=B.filter(b=>b.m==mun&&b.x);if(!A.length)return;
 if(!M){M=window.L.map('map',{scrollWheelZoom:false,maxZoom:19});M.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');MR=window.L.canvas({padding:.3});
-const ign=window.L.tileLayer('https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo-gris&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix={z}&TileCol={x}&TileRow={y}',{maxZoom:19,attribution:'Mapa: <a href="https://www.ign.es/">Instituto Geográfico Nacional</a>, CC BY 4.0'}).addTo(M);let bad=0,ok=0;
-ign.on('tileload',()=>ok++).on('tileerror',()=>{if(!ok&&++bad==4){M.removeLayer(ign);window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(M)}});
+window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(M);
 M.on('click',()=>M.scrollWheelZoom.enable()).on('mouseout',()=>M.scrollWheelZoom.disable()).on('zoomend',()=>ML&&ML.eachLayer(c=>c.setRadius(rad())))}
 M.invalidateSize();
 if(mm_!=mun||MB!=B){const q=(k,f)=>A.map(b=>b[k]).sort((a,b)=>a-b)[Math.floor((A.length-1)*f)];ML&&ML.remove();ms_=null;
