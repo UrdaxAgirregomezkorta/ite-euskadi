@@ -19,13 +19,14 @@ button{cursor:pointer;font-weight:600}button[aria-pressed=true]{background:var(-
 </style></head><body>
 <style>header{padding-block:28px 22px;border-bottom:4px solid var(--red);display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:12px 32px;align-items:end}header p{max-width:66ch;margin-top:8px}header label{display:grid;gap:4px}@media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}</style>
 <header class="w"><div><h1>Inspección técnica de edificios en Euskadi</h1><p>Consulta del estado, los plazos y las ayudas de cada edificio, con un informe listo para la junta de propietarios.</p><small id="act"></small></div>
-<label for="mun"><small>Municipio</small><select id="mun"></select></label></header>
+<div id="mb"><label for="mun"><small>Buscar municipio</small></label><input id="mun" role="combobox" aria-expanded="false" aria-controls="munl" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Escriba un municipio"><ul id="munl" role="listbox" aria-label="Municipios" hidden></ul></div></header>
+<style>#mb{position:relative;display:grid;gap:4px}#mun{width:100%}#munl{position:absolute;top:100%;left:0;right:0;z-index:5;margin:4px 0 0;padding:0;list-style:none;background:var(--bg);border:1px solid var(--ink)}#munl li{min-height:44px;padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}#munl li small{flex:none}#munl li[aria-selected=true],#munl li[data-m]:hover{background:var(--pale);box-shadow:inset 4px 0 0 var(--red)}#pg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px}#pg[hidden]{display:none}#pg button:disabled{opacity:.4;cursor:default}</style>
 <style>#chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding-block:20px}#chips button{border:0;border-left:1px solid var(--con);border-radius:0;text-align:left;font-weight:400;font-size:15px;line-height:1.25;display:grid;align-content:start;gap:2px;background:none;color:inherit}#chips b{font:600 30px/1.1 "Source Serif 4",Georgia,serif}#chips button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 -4px var(--ink)}#chips .fix b{color:var(--red)}@media(max-width:820px){#chips{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:460px){#chips{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 <div id="chips" class="w" role="group" aria-label="Filtrar por situación"></div>
 <style>
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;padding-bottom:40px;align-items:start}
 #q{width:100%;margin-block:4px 12px}
-#list{display:grid;align-content:start;border-top:2px solid var(--ink);max-height:660px;overflow-y:auto}
+#list{display:grid;align-content:start;border-top:2px solid var(--ink)}
 #list button{border:0;border-radius:0;border-bottom:1px solid var(--con);text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px}
 #list button[aria-pressed=true]{background:var(--pale);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 #list b{font-weight:600;overflow-wrap:anywhere}#list span{font-size:15px;font-weight:400;color:var(--soft)}#list p{padding:16px 10px}
@@ -36,9 +37,9 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;pad
 #card svg{width:100%;height:auto;display:block}
 #parts{display:grid}#parts p{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--con);font-size:16px}#parts b{text-align:right;font-weight:600}.u{color:var(--red)}
 #mapa{margin-top:24px}#mapa div{display:flex;gap:8px;align-items:center;margin-bottom:8px}#mapa h3{flex:1}#mapa button{width:44px;padding:0}#map{width:100%;height:320px;display:block;background:var(--pale);cursor:pointer}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:380px}}@media(max-width:520px){#card{grid-template-columns:minmax(0,1fr);padding:16px}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){#card{grid-template-columns:minmax(0,1fr);padding:16px}}
 </style>
-<main class="w"><section aria-label="Edificios"><label for="q"><small>Buscar por calle y número</small></label><input id="q" type="search"><div id="list"><p>Cargando el registro…</p></div></section>
+<main class="w"><section aria-label="Edificios"><label for="q"><small>Buscar por calle y número</small></label><input id="q" type="search"><div id="list"><p>Cargando el registro…</p></div><div id="pg" hidden><button id="pa">Anterior</button><small id="pn" role="status"></small><button id="ps">Siguiente</button></div></section>
 <div><section id="card" aria-live="polite"></section>
 <section id="mapa"><div><h3>Situación en el municipio</h3><button id="zi" aria-label="Acercar el mapa">+</button><button id="zo" aria-label="Alejar el mapa">−</button></div><canvas id="map" role="img" aria-label="Mapa de puntos de los edificios"></canvas><small>Cada punto es un edificio. Granate: defectos fuera de plazo. Ocre: inspección sin hacer o caducada.</small></section></div></main>
 <style>
@@ -98,9 +99,12 @@ const iso=`${T.getFullYear()}-${String(T.getMonth()+1).padStart(2,'0')}-${String
 return{t:eu?'Jabeen batzarrerako txostena':'Informe para la junta de propietarios',m:[(eu?b.eu:b.es)+(b.own?'':', '+nm(b.m)),b.y?`${eu?'Eraikuntza-urtea':'Año de construcción'}: ${b.y}`:'',`${eu?'Data':'Fecha'}: ${date(iso,L)}`].filter(Boolean),o,f:eu?`Iturria: Euskoregite (Open Data Euskadi), datuak: ${actu(b.m)?date(actu(b.m),L):'eskuz sartuak'}. Informazio-dokumentua; ez du ordezkatzen ikuskapen teknikoaren txostena.`:`Fuente: Euskoregite (Open Data Euskadi), ${actu(b.m)?'datos de '+date(actu(b.m)):'datos introducidos a mano'}. Documento informativo; no sustituye al informe de la inspección técnica.`}}
 const plain=r=>[r.t,'',...r.m,...r.o.flatMap(s=>['',s[0].toUpperCase(),...(s[1][0]?[s[1][0]]:[]),...s[2].map((x,i)=>(s[3]?i+1+'. ':'- ')+x),...s[1].slice(1),...(s[4]?[s[4]]:[])]),'',r.f].join('\n');
 const html=r=>`<h2>${r.t}</h2>${r.m.map(x=>`<p>${E(x)}</p>`).join('')}${r.o.map(s=>{const g=s[3]?'ol':'ul';return`<h3>${s[0]}</h3>${s[1][0]?`<p>${E(s[1][0])}</p>`:''}${s[2].length?`<${g}>${s[2].map(x=>`<li>${E(x)}</li>`).join('')}</${g}>`:''}${s[1].slice(1).map(x=>`<p>${E(x)}</p>`).join('')}${s[4]?`<p>${E(s[4])}</p>`:''}`}).join('')}<p class="f">${r.f}</p>`;
-function list(){const w=N(Q).split(' ').filter(Boolean),base=w.length?B.filter(b=>b.m==mun&&w.every(x=>/^\d+$/.test(x)?N(b.p).split(' ').includes(x):b.t.includes(x))):B.filter(b=>is(b,fl));
+const PP=8;let pg=0,pk='';
+function list(ir){const w=N(Q).split(' ').filter(Boolean),base=w.length?B.filter(b=>b.m==mun&&w.every(x=>/^\d+$/.test(x)?N(b.p).split(' ').includes(x):b.t.includes(x))):B.filter(b=>is(b,fl));
 vis=base.sort((a,b)=>a.st[3]-b.st[3]||String(a.n||'9').localeCompare(String(b.n||'9')));
-$('list').innerHTML=vis.slice(0,150).map(b=>`<button data-i="${b.id}" aria-pressed="${b.id==sel}"><b>${E(b.es)}${b.m!=mun&&!b.own?', '+E(nm(b.m)):''}</b><i class="tag ${b.st[2]}">${b.st[1]}</i><span>${b.st[0]=='nd'?'Sin vencimiento aplicable':b.n?(b.d<0?'Venció: ':'Próxima ITE: ')+date(b.n):'Sin fecha en el registro'}</span></button>`).join('')+(vis.length>150?`<p><small>Se muestran 150 de ${vis.length.toLocaleString('es-ES')}. Busque por calle para acotar.</small></p>`:'')||`<p>${fl=='mia'&&!Q?'La cartera está vacía. Añada edificios desde su ficha o con una lista de direcciones.':'No hay edificios que coincidan.'}</p>`;
+const ky=mun+'|'+fl+'|'+Q;if(ky!=pk){pk=ky;pg=0}const np=Math.max(1,Math.ceil(vis.length/PP));if(ir){const i=vis.findIndex(b=>b.id==sel);if(i>=0)pg=Math.floor(i/PP)}pg=Math.min(pg,np-1);
+$('pg').hidden=np<2;$('pn').textContent=`Página ${(pg+1).toLocaleString('es-ES')} de ${np.toLocaleString('es-ES')}`;$('pa').disabled=!pg;$('ps').disabled=pg>=np-1;
+$('list').innerHTML=vis.slice(pg*PP,pg*PP+PP).map(b=>`<button data-i="${b.id}" aria-pressed="${b.id==sel}"><b>${E(b.es)}${b.m!=mun&&!b.own?', '+E(nm(b.m)):''}</b><i class="tag ${b.st[2]}">${b.st[1]}</i><span>${b.st[0]=='nd'?'Sin vencimiento aplicable':b.n?(b.d<0?'Venció: ':'Próxima ITE: ')+date(b.n):'Sin fecha en el registro'}</span></button>`).join('')||`<p>${fl=='mia'&&!Q?'La cartera está vacía. Añada edificios desde su ficha o con una lista de direcciones.':'No hay edificios que coincidan.'}</p>`;
 $('chips').innerHTML=F.map(f=>`<button class="${f[0]}" data-f="${f[0]}" aria-pressed="${f[0]==fl&&!Q}"><b>${B.filter(b=>is(b,f[0])).length.toLocaleString('es-ES')}</b>${f[1]}</button>`).join('')}
 function card(){const b=cur();if(!b){$('card').innerHTML='<div><p>Seleccione un edificio de la lista.</p></div>';$('txt').innerHTML='';$('ayl').innerHTML='';$('ayt').textContent='';return}
 const s=b.st,c=i=>{const g=b.now&&b.now[i];return g&&g<3?'var(--red)':g==3?'var(--am)':'var(--con)'};
@@ -122,16 +126,27 @@ pts=A.map(b=>[w/2+(b.x-cx)*z0,h/2-(b.z-cy)*z0,b]).filter(p=>p[0]>0&&p[1]>0&&p[0]
 const dot=(p,R,f)=>{x.beginPath();x.arc(p[0],p[1],R,0,7);x.fillStyle=f;x.fill()};
 for(const p of pts)if(!V.has(p[2]))dot(p,2.2,C.off);for(const p of pts)if(V.has(p[2]))dot(p,A.length>3000&&zf<2?3:4.5,C[p[2].st[0]]||C.o);
 const p=pts.find(p=>p[2].id==sel);if(p){dot(p,7,C[p[2].st[0]]||C.o);x.lineWidth=2.5;x.strokeStyle=C.ink;x.stroke()}}
-const save=()=>{try{localStorage.setItem('ite-cartera',JSON.stringify(mia));localStorage.setItem('ite-cartera-mun',JSON.stringify(mm))}catch{}},draw=()=>{list();card();map()};
-async function load(m,keep){const n=++seq;mun=m;$('act').textContent=actu(m)?`Datos de ${MUN.find(x=>x[0]==m)[3]} actualizados el ${date(actu(m))}.`:'';$('mun').value=m;zf=1;$('list').innerHTML='<p>Cargando el registro…</p>';$('q').placeholder=m=='mutriku'?'Sanmikolla 1':'Calle y número';
+const save=()=>{try{localStorage.setItem('ite-cartera',JSON.stringify(mia));localStorage.setItem('ite-cartera-mun',JSON.stringify(mm))}catch{}},draw=ir=>{list(ir);card();map()};
+async function load(m,keep){const n=++seq;mun=m;$('act').textContent=actu(m)?`Datos de ${MUN.find(x=>x[0]==m)[3]} actualizados el ${date(actu(m))}.`:'';$('mun').value=nm(m);zf=1;$('pg').hidden=true;$('list').innerHTML='<p>Cargando el registro…</p>';$('q').placeholder=m=='mutriku'?'Sanmikolla 1':'Calle y número';
 try{const o=[...new Set(mia.map(i=>mm[i]))].filter(x=>x!=m),R=await Promise.all([get(m),...o.map(x=>get(x).catch(()=>[]))]);if(n!=seq)return;
 B=R[0].map(r=>mk(r,m));o.forEach((x,i)=>{for(const r of R[i+1])if(mia.includes(r[0]))B.push(mk(r,x))});
 own.forEach((o,i)=>B.push(fin({m:'',own:1,id:'own'+i,es:o.d,eu:o.d,c:o.d,p:'',y:o.y,n:o.n,s:D(o.n)<T?'PE':'EP',g:0,k:0,a:'',x:0,z:0})));
 list();if(!keep||!cur())sel=(m=='mutriku'&&!keep?84048:0)||vis[0]?.id||B[0]?.id;draw()}
 catch{if(n==seq)$('list').innerHTML='<p>No se ha podido cargar el registro. Vuelva a elegir el municipio.</p>'}}
-const pick=(id,t)=>{const y=$('list').scrollTop;sel=isNaN(id)?id:+id;draw();$('list').scrollTop=y;if(t&&innerWidth<821)$('card').scrollIntoView()};
-const mun_=()=>$('mun').innerHTML=[...new Set(MUN.map(m=>m[3]))].sort().map(p=>`<optgroup label="${E(p)}">${MUN.filter(m=>m[3]==p).map(m=>`<option value="${E(m[0])}">${E(m[1])}</option>`).join('')}</optgroup>`).join('');
-$('mun').onchange=e=>{Q=$('q').value='';fl='fix';history.replaceState(null,'','#'+e.target.value);load(e.target.value)};
+const pick=(id,t)=>{sel=isNaN(id)?id:+id;draw(1);if(t&&innerWidth<821)$('card').scrollIntoView()};
+const mun_=()=>{};let mo_=[],mi=0;
+const mcl=()=>{$('munl').hidden=true;$('mun').setAttribute('aria-expanded','false');$('mun').removeAttribute('aria-activedescendant')};
+function mop(){const q=N($('mun').value),W=q?MUN.map(m=>{const t=N(m[1]),i=t.startsWith(q)?0:(' '+t).includes(' '+q)?1:t.includes(q)?2:9;return[i,m]}).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).map(x=>x[1]):[...MUN].sort((a,b)=>b[2]-a[2]);
+mo_=W.slice(0,6);mi=Math.max(0,Math.min(mi,mo_.length-1));$('munl').innerHTML=mo_.map((m,i)=>`<li id="mu${i}" role="option" data-m="${E(m[0])}" aria-selected="${i==mi}"><span>${E(m[1])}</span><small>${E(m[3])}</small></li>`).join('')||'<li><small>Ningún municipio coincide.</small></li>';
+$('munl').hidden=false;$('mun').setAttribute('aria-expanded','true');if(mo_.length)$('mun').setAttribute('aria-activedescendant','mu'+mi)}
+const mgo=m=>{mcl();Q=$('q').value='';fl='fix';history.replaceState(null,'','#'+m);$('mun').blur();load(m)};
+$('mun').onfocus=()=>{$('mun').value='';mi=0;if(MUN.length)mop()};
+$('mun').oninput=()=>{mi=0;mop()};
+$('mun').onblur=()=>{mcl();$('mun').value=nm(mun)};
+$('mun').onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();mi=(mi+(e.key=='ArrowDown'?1:-1)+mo_.length)%(mo_.length||1);mop()}else if(e.key=='Enter'&&mo_[mi]){e.preventDefault();mgo(mo_[mi][0])}else if(e.key=='Escape')$('mun').blur()};
+$('munl').onpointerdown=e=>e.preventDefault();$('munl').onmousedown=e=>e.preventDefault();
+$('munl').onclick=e=>{const x=e.target.closest('[data-m]');if(x)mgo(x.dataset.m)};
+$('pa').onclick=()=>{pg--;list()};$('ps').onclick=()=>{pg++;list()};
 $('list').onclick=e=>{const x=e.target.closest('[data-i]');if(x)pick(x.dataset.i,1)};
 $('map').onclick=e=>{let k,m=196;for(const p of pts){const d=(p[0]-e.offsetX)**2+(p[1]-e.offsetY)**2;if(d<m){m=d;k=p}}if(k)pick(k[2].id)};
 $('zi').onclick=()=>{zf=Math.min(16,zf*1.8);map()};$('zo').onclick=()=>{zf=Math.max(.2,zf/1.8);map()};
