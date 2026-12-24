@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Control de ITE por edificio</title>
+<meta name="claude:search" content="Prototipo de consulta de la inspección técnica de edificios (ITE) de los municipios de Euskadi. Se elige municipio, se busca un edificio o se pega una lista de direcciones, y salen su estado, sus plazos, el grado de cada parte, un mapa de puntos, ayudas posibles y un informe para la junta de propietarios en castellano y euskera. Aspecto sobrio, blanco y negro con granate. También: control de vencimientos, cartera de edificios.">
+<meta name="description" content="Estado, plazos y ayudas de la inspección técnica (ITE) de cada edificio de Euskadi, con informe para la junta de propietarios.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#181818);--ink:light-dark(#1b1b1b,#f0f0ee);--soft:light-dark(#595959,#b4b4b0);--con:light-dark(#cfcfcb,#444441);--pale:light-dark(#f4f4f2,#232322);--red:light-dark(#8f1d1d,#ff8f83);--onred:light-dark(#fff,#181818);--am:light-dark(#e3b341,#e3b341)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.15}h1{font-size:clamp(30px,3.6vw,40px)}h2{font-size:25px}h3{font-size:18px}
+small{font-size:15px;color:var(--soft)}a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--soft);background:var(--bg);padding:8px 14px;border-radius:2px}
+button{cursor:pointer;font-weight:600}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{padding-inline:max(16px,calc((100vw - 1200px)/2))}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{padding-block:28px 22px;border-bottom:4px solid var(--red);display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:12px 32px;align-items:end}header p{max-width:66ch;margin-top:8px}header label{display:grid;gap:4px}@media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}</style>
+<header class="w"><div><h1>Inspección técnica de edificios en Euskadi</h1><p>Consulta del estado, los plazos y las ayudas de cada edificio, con un informe listo para la junta de propietarios.</p><small id="act"></small></div>
+<label for="mun"><small>Municipio</small><select id="mun"></select></label></header>
+<style>#chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding-block:20px}#chips button{border:0;border-left:1px solid var(--con);border-radius:0;text-align:left;font-weight:400;font-size:15px;line-height:1.25;display:grid;align-content:start;gap:2px;background:none;color:inherit}#chips b{font:600 30px/1.1 "Source Serif 4",Georgia,serif}#chips button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 -4px var(--ink)}#chips .fix b{color:var(--red)}@media(max-width:820px){#chips{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:460px){#chips{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+<div id="chips" class="w" role="group" aria-label="Filtrar por situación"></div>
+<style>
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;padding-bottom:40px;align-items:start}
+#q{width:100%;margin-block:4px 12px}
+#list{display:grid;align-content:start;border-top:2px solid var(--ink);max-height:660px;overflow-y:auto}
+#list button{border:0;border-radius:0;border-bottom:1px solid var(--con);text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px}
+#list button[aria-pressed=true]{background:var(--pale);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+#list b{font-weight:600;overflow-wrap:anywhere}#list span{font-size:15px;font-weight:400;color:var(--soft)}#list p{padding:16px 10px}
+.tag{font-style:normal;font-size:14px;font-weight:600;padding:2px 8px;align-self:start;border:1px solid transparent}
+.r{background:var(--red);color:var(--onred)}.a{background:var(--am);color:#1b1b1b}.g{border-color:var(--soft)}.n{color:var(--soft)}
+#card{border:1px solid var(--con);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:20px 28px;padding:24px;align-items:start}
+#card>div:first-child{grid-column:1/-1;display:grid;gap:8px;justify-items:start}
+#card svg{width:100%;height:auto;display:block}
+#parts{display:grid}#parts p{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--con);font-size:16px}#parts b{text-align:right;font-weight:600}.u{color:var(--red)}
+#mapa{margin-top:24px}#mapa div{display:flex;gap:8px;align-items:center;margin-bottom:8px}#mapa h3{flex:1}#mapa button{width:44px;padding:0}#map{width:100%;height:320px;display:block;background:var(--pale);cursor:pointer}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:380px}}@media(max-width:520px){#card{grid-template-columns:minmax(0,1fr);padding:16px}}
+</style>
+<main class="w"><section aria-label="Edificios"><label for="q"><small>Buscar por calle y número</small></label><input id="q" type="search"><div id="list"><p>Cargando el registro…</p></div></section>
+<div><section id="card" aria-live="polite"></section>
+<section id="mapa"><div><h3>Situación en el municipio</h3><button id="zi" aria-label="Acercar el mapa">+</button><button id="zo" aria-label="Alejar el mapa">−</button></div><canvas id="map" role="img" aria-label="Mapa de puntos de los edificios"></canvas><small>Cada punto es un edificio. Granate: defectos fuera de plazo. Ocre: inspección sin hacer o caducada.</small></section></div></main>
+<style>
+#hoja{background:var(--pale);padding-block:36px 40px}#hoja .t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;max-width:860px}#hoja .t h2{flex:1 1 240px}
+#txt{background:#fff;color:#1b1b1b;border:1px solid var(--con);border-top:6px solid #8f1d1d;padding:clamp(20px,5vw,56px);max-width:860px;overflow-wrap:anywhere}
+#txt h2{font-size:26px}#txt h3{margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid #cfcfcb}#txt p{margin-top:4px;max-width:70ch}#txt ol,#txt ul{margin:6px 0 0;padding-left:22px}#txt .f{margin-top:26px;font-size:15px;color:#595959}#hoja>small{display:block;margin-top:10px}
+</style>
+<section id="hoja" class="w"><div class="t"><h2>Informe para la junta</h2><button id="es" aria-pressed="true">Castellano</button><button id="eu" aria-pressed="false">Euskara</button><button id="cp">Copiar texto</button></div><div id="txt"></div><small>La versión en euskera está pendiente de revisión.</small></section>
+<style>#ay{padding-block:36px;display:grid;gap:16px}#ay>p{max-width:70ch}#ayl{display:grid;border-top:2px solid var(--ink)}#ayl:empty{display:none}#ayl div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--con)}#ay ul{margin:0;padding-left:20px;max-width:70ch}@media(max-width:700px){#ayl div{grid-template-columns:minmax(0,1fr)}}</style>
+<section id="ay" class="w"><h2>Ayudas a la rehabilitación</h2><p id="ayt"></p><div id="ayl"></div>
+<ul><li>Son del Gobierno Vasco (línea 2, obras comunitarias), con plazo de solicitud hasta el 31 de diciembre de 2030.</li><li>Se solicitan antes de empezar la obra. Hacen falta la ITE registrada, el acuerdo de la comunidad y la licencia.</li><li>Se cobran al terminar y justificar la obra. En septiembre de 2026 la tramitación media era de 278 días en Araba, 420 en Gipuzkoa y 646 en Bizkaia.</li><li>En general, el edificio debe tener al menos 20 años y uso de vivienda. Salvo en accesibilidad, el presupuesto debe superar los 3.000 € por vivienda.</li></ul><p id="ofi"></p>
+<small>Fuentes: <a href="https://www.euskadi.eus/rehabilitacion-comunidad/web01-tramite/es/">Gobierno Vasco</a>, <a href="https://www.debegesa.eus/es/servicio-rehabilitacion/ayudas-rehabilitacion-comunidades/ayudas-etxebide-comunidades/">Debegesa</a> (importes) y <a href="https://seom-rehabilitadora.com/ayudas-rehabilitacion-gobierno-vasco/">SEOM</a> (requisitos previos y tiempos), consultadas el 24 de diciembre de 2026.</small></section>
+<style>#lote{border-top:1px solid var(--con);padding-block:32px 36px;display:grid;gap:12px}#lote textarea{width:100%;min-height:120px;resize:vertical}#lote div{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#lote p{max-width:70ch}footer{border-top:1px solid var(--con);padding-block:20px 36px}footer small{display:block;max-width:90ch}</style>
+<section id="lote" class="w"><h2>Alta de una cartera de edificios</h2><p>Escriba una dirección por línea del municipio seleccionado. Las que se localicen se incorporan a «Mi cartera», que reúne edificios de varios municipios.</p><label for="ta"><small>Direcciones</small></label><textarea id="ta">Paseo Sanmikolla 1
+Paseo Sanmikolla 3
+Paseo Sanmikolla 17</textarea><div><button id="go">Añadir a mi cartera</button><small id="res" role="status">La cartera se guarda solo en este navegador.</small></div></section>
+<footer class="w"><small>Proyecto independiente en fase de prototipo. No es una web oficial ni sustituye a la consulta del registro. Datos: Euskoregite, <a href="https://opendata.euskadi.eus/catalogo/-/inspeccion-tecnica-de-edificios-de-euskadi-euskoregite/">Open Data Euskadi</a>, licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, transformados para esta consulta. El registro puede contener errores o retrasos; cada caso debe confirmarse con el ayuntamiento.</small></footer>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=[['Cubierta','Estalkia'],['Fachadas','Fatxadak'],['Estructura','Egitura'],['Suministro de agua','Ur-hornidura'],['Desagües','Hustubideak'],['Cimentación','Zimenduak']];
+const G=[['Sin dato','Daturik ez'],['Inmediata','Berehalakoa'],['Muy urgente','Oso premiazkoa'],['Urgente','Premiazkoa'],['A medio plazo','Epe ertainekoa'],['Mantenimiento','Mantentze-lana']];
+const S={S1:['fix','Defectos fuera de plazo','r',0],S2:['fix','Defectos fuera de plazo','r',1],S3:['fix','Defectos fuera de plazo','r',2],PC:['ven','ITE caducada','a',3],PE:['ven','ITE sin hacer','a',4],SP:['obra','Subsanación parcial','g',5],P1:['obra','Defectos en plazo','g',5],AF:['dia','Al día','g',7],P4:['dia','Al día','g',7],SU:['dia','Subsanada','g',7],EP:['dia','ITE aún no exigible','g',8],IN:['nd','Sin determinar','n',9],EX:['nd','Exento','n',9]};
+const F=[['','Edificios'],['nov','Con cambios recientes'],['fix','Defectos fuera de plazo'],['ven','ITE sin hacer o caducada'],['prox','Vencen en 12 meses'],['dia','Sin actuación pendiente'],['mia','Mi cartera']];
+let MUN=[],EST={provincias:{}},NOV={};const DEB=['ermua','mutriku','deba','eibar','elgoibar','mendaro','soraluze-placencia-de-las-armas'];
+let own=[],mia=[],mm={},mun='mutriku',sel=84048,L='es',fl='fix',Q='',B=[],zf=1,vis=[],seq=0;
+try{own=JSON.parse(localStorage.getItem('ite-own'))||[];mia=JSON.parse(localStorage.getItem('ite-cartera'))||[];mm=JSON.parse(localStorage.getItem('ite-cartera-mun'))||{}}catch{}
+mia.forEach(i=>mm[i]??='mutriku');
+const T=new Date();T.setHours(0,0,0,0);const D=n=>{const[a,b,c]=n.split('-');return new Date(a,b-1,c)};
+const N=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const nm=s=>MUN.find(m=>m[0]==s)?.[1]||'';
+function fin(b){b.st=b.ex&&/^(PE|PC|IN|EP)$/.test(b.s)?S.EX:S[b.s]||S.IN;b.now=b.g?b.g.map((v,i)=>b.k&&b.k[i]||v):0;b.d=b.n?Math.round((D(b.n)-T)/864e5):null;b.t=N(b.es+' '+b.eu);return b}
+const mk=(r,m)=>fin({m,id:r[0],es:`${r[1]} ${r[3]} ${r[4]}`.trim(),eu:`${r[3]} ${r[2].toLowerCase()} ${r[4]}`,c:r[3],p:r[4],y:r[5],n:r[6],s:r[7],ex:r[8],g:r[9],k:r[10],fi:r[11],fs:r[12],e:r[13],a:r[14],x:r[15],z:r[16]});
+const cache={},js=f=>fetch(`d/${f}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),get=m=>cache[m]??=js(m).catch(e=>{delete cache[m];throw e});
+const actu=m=>{const p=MUN.find(x=>x[0]==m)?.[3];return p?Object.entries(EST.provincias).find(x=>x[0]==p.toLowerCase())?.[1].actualizado:''};
+const mine=b=>mia.includes(b.id)||b.own,is=(b,f)=>f=='mia'?mine(b):b.m==mun&&(!f||(f=='nov'?!!NOV[b.id]:f=='prox'?b.st[0]!='nd'&&b.d!=null&&b.d>=0&&b.d<=365:f=='dia'?b.st[0]=='dia':b.st[0]==f));
+const date=(n,l)=>l=='eu'?n.replaceAll('-','/'):D(n).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+const urg=b=>b.now?b.now.map((x,i)=>[x,i]).filter(x=>x[0]>0&&x[0]<4).sort((a,b)=>a[0]-b[0]):[];
+const cur=()=>B.find(b=>b.id==sel);
+const ofi=(b,eu)=>DEB.includes(b.m)?'Debegesa, 943 820 110':eu?'Eusko Jaurlaritzako Etxebizitza Saila':'Departamento de Vivienda del Gobierno Vasco';
+function ayudas(b){const o=[],u=urg(b);if(b.own||b.st[0]=='nd'||(b.y&&T.getFullYear()-b.y<20))return o;
+if(u.length)o.push(['Conservación',`Defectos anotados en: ${u.map(x=>P[x[1]][0].toLowerCase()).join(', ')}`,'40 a 50 % del presupuesto, con tope por vivienda y portal','Kontserbazioa: %40-50, muga batekin']);
+if(/[EFG]/.test(b.e||''))o.push(['Eficiencia energética',`Calificación ${b.e}. La obra debe reducir las emisiones más de un 30 % y alcanzar al menos la letra E`,'40 a 50 %, hasta 50.000 o 65.000 € según la mejora','Energia-eraginkortasuna: %40-50, muga batekin']);
+if((b.a||'').includes('0'))o.push(['Accesibilidad','La inspección no lo considera plenamente accesible','40 a 50 %, con tope de 30.000 a 35.000 € por portal','Irisgarritasuna: %40-50, muga batekin']);return o}
+function inf(b){const eu=L=='eu',k=eu?1:0,u=urg(b),v=b.st[0],o=[],li=u.map(x=>`${P[x[1]][k]}: ${G[x[0]][k].toLowerCase()}`);let q=[],l=[],h;
+if(v=='fix'||v=='obra'){q.push(u.length?(eu?'Ikuskapen teknikoak akats hauek jaso zituen, eta erregistroan ez da ageri guztiz konpondu direnik:':'La inspección técnica anotó los siguientes defectos y en el registro no consta su reparación completa:'):(eu?'Erregistroan konpondu gabeko akatsak ageri dira.':'En el registro constan defectos pendientes de reparación.'));l=li;
+if(v=='fix')q.push(eu?'Konpontzeko epea amaituta dago.':'El plazo de subsanación ha vencido.');
+h=eu?['Egoera udalean egiaztatzea.','Obraren hiru aurrekontu eskatzea.','Laguntzak kontsultatu eta eskatzea, obra hasi aurretik.','Obra eta finantzaketa batzarrean onartzea.','Konponketaren ziurtagiria udalean aurkeztea.']:['Confirmar la situación en el ayuntamiento.','Solicitar tres presupuestos de la obra.','Consultar y solicitar las ayudas antes de empezar la obra.','Someter a votación la obra y su financiación.','Presentar en el ayuntamiento el certificado de subsanación.'];}
+else if(v=='ven'){q.push(eu?`Erregistroaren arabera, ikuskapen teknikoaren epea ${date(b.n,L)} egunean amaitu zen.`:`Según el registro, el plazo de la inspección técnica venció el ${date(b.n)}.`);if(u.length){q[0]+=eu?' Azken ikuskapenean jasotako akatsak:':' En la última inspección se anotaron estos defectos:';l=li}
+h=eu?['Egoera udalean egiaztatzea.','Teknikari gaitu bati aurrekontua eskatzea.','Ikuskapena batzarrean onartzea.','Txostena udalean aurkeztea.']:['Confirmar la situación en el ayuntamiento.','Solicitar presupuesto a una persona técnica habilitada.','Aprobar la inspección en junta.','Presentar el informe en el ayuntamiento.'];}
+else if(v=='nd'||!b.n){q.push(b.st==S.EX?(eu?'Erregistroan ikuskapenetik salbuetsita ageri da.':'El registro lo recoge como exento de la inspección.'):(eu?'Erregistroak ez du eraikinaren egoera zehazten.':'El registro no determina la situación de este edificio.'));h=[eu?'Udalean egiaztatzea ikuskapena egin behar den.':'Confirmar en el ayuntamiento si existe obligación de pasar la inspección.'];}
+else{const y=D(b.n).getFullYear();if(b.s=='SU')q.push(eu?`Ikuskapen teknikoak akatsak jaso zituen, eta konponduta daudela ageri da${b.fs?` (ziurtagiria: ${date(b.fs,L)})`:''}.`:`La inspección técnica anotó defectos y consta su reparación${b.fs?` (certificado de ${date(b.fs)})`:''}.`);
+q.push(eu?`Hurrengo ikuskapenaren muga-eguna: ${date(b.n,L)}.`:`La próxima inspección vence el ${date(b.n)}.`);
+h=b.d<=365?(eu?['Teknikari gaitu bati aurrekontua eskatzea.','Ikuskapena hurrengo batzarrean onartzea.']:['Solicitar presupuesto a una persona técnica habilitada.','Aprobar la inspección en la próxima junta.']):(eu?['Une honetan ez dago premiazko jarduerarik.',`${y-1}. urtean aurrekontuak eskatzea.`]:['No hay actuaciones urgentes en este momento.',`Solicitar presupuestos en ${y-1}.`]);}
+o.push([eu?'Egoera':'Situación',q,l]);o.push([eu?'Proposatutako jarduerak':'Actuaciones propuestas',[],h,1]);
+const ay=ayudas(b);if(['fix','obra','ven'].includes(v)&&ay.length)o.push([eu?'Izan daitezkeen laguntzak (Eusko Jaurlaritza)':'Ayudas a las que podría optar (Gobierno Vasco)',[],ay.map(a=>eu?a[3]:`${a[0]}: ${a[2]}`),0,(eu?'Informazioa: ':'Información: ')+ofi(b,eu)+'.']);
+const iso=`${T.getFullYear()}-${String(T.getMonth()+1).padStart(2,'0')}-${String(T.getDate()).padStart(2,'0')}`;
+return{t:eu?'Jabeen batzarrerako txostena':'Informe para la junta de propietarios',m:[(eu?b.eu:b.es)+(b.own?'':', '+nm(b.m)),b.y?`${eu?'Eraikuntza-urtea':'Año de construcción'}: ${b.y}`:'',`${eu?'Data':'Fecha'}: ${date(iso,L)}`].filter(Boolean),o,f:eu?`Iturria: Euskoregite (Open Data Euskadi), datuak: ${actu(b.m)?date(actu(b.m),L):'eskuz sartuak'}. Informazio-dokumentua; ez du ordezkatzen ikuskapen teknikoaren txostena.`:`Fuente: Euskoregite (Open Data Euskadi), ${actu(b.m)?'datos de '+date(actu(b.m)):'datos introducidos a mano'}. Documento informativo; no sustituye al informe de la inspección técnica.`}}
+const plain=r=>[r.t,'',...r.m,...r.o.flatMap(s=>['',s[0].toUpperCase(),...(s[1][0]?[s[1][0]]:[]),...s[2].map((x,i)=>(s[3]?i+1+'. ':'- ')+x),...s[1].slice(1),...(s[4]?[s[4]]:[])]),'',r.f].join('\n');
+const html=r=>`<h2>${r.t}</h2>${r.m.map(x=>`<p>${E(x)}</p>`).join('')}${r.o.map(s=>{const g=s[3]?'ol':'ul';return`<h3>${s[0]}</h3>${s[1][0]?`<p>${E(s[1][0])}</p>`:''}${s[2].length?`<${g}>${s[2].map(x=>`<li>${E(x)}</li>`).join('')}</${g}>`:''}${s[1].slice(1).map(x=>`<p>${E(x)}</p>`).join('')}${s[4]?`<p>${E(s[4])}</p>`:''}`}).join('')}<p class="f">${r.f}</p>`;
+function list(){const w=N(Q).split(' ').filter(Boolean),base=w.length?B.filter(b=>b.m==mun&&w.every(x=>/^\d+$/.test(x)?N(b.p).split(' ').includes(x):b.t.includes(x))):B.filter(b=>is(b,fl));
+vis=base.sort((a,b)=>a.st[3]-b.st[3]||String(a.n||'9').localeCompare(String(b.n||'9')));
+$('list').innerHTML=vis.slice(0,150).map(b=>`<button data-i="${b.id}" aria-pressed="${b.id==sel}"><b>${E(b.es)}${b.m!=mun&&!b.own?', '+E(nm(b.m)):''}</b><i class="tag ${b.st[2]}">${b.st[1]}</i><span>${b.st[0]=='nd'?'Sin vencimiento aplicable':b.n?(b.d<0?'Venció: ':'Próxima ITE: ')+date(b.n):'Sin fecha en el registro'}</span></button>`).join('')+(vis.length>150?`<p><small>Se muestran 150 de ${vis.length.toLocaleString('es-ES')}. Busque por calle para acotar.</small></p>`:'')||`<p>${fl=='mia'&&!Q?'La cartera está vacía. Añada edificios desde su ficha o con una lista de direcciones.':'No hay edificios que coincidan.'}</p>`;
+$('chips').innerHTML=F.map(f=>`<button class="${f[0]}" data-f="${f[0]}" aria-pressed="${f[0]==fl&&!Q}"><b>${B.filter(b=>is(b,f[0])).length.toLocaleString('es-ES')}</b>${f[1]}</button>`).join('')}
+function card(){const b=cur();if(!b){$('card').innerHTML='<div><p>Seleccione un edificio de la lista.</p></div>';$('txt').innerHTML='';$('ayl').innerHTML='';$('ayt').textContent='';return}
+const s=b.st,c=i=>{const g=b.now&&b.now[i];return g&&g<3?'var(--red)':g==3?'var(--am)':'var(--con)'};
+let win='';for(let r=0;r<4;r++)for(let k=0;k<3;k++)win+=`<rect x="${72+k*52}" y="${92+r*46}" width="30" height="30" fill="var(--bg)" stroke="var(--ink)"/>`;
+const m=b.d,when=s[0]=='nd'?(s==S.EX?'El registro lo recoge como exento.':'El registro no determina su situación.'):m==null?'Sin fecha de próxima ITE.':m<0?`El plazo venció el ${date(b.n)}.`:`Próxima ITE: ${date(b.n)}.`,fav=mia.includes(b.id),A=['Acceso desde la calle','Entrada','Acceso a cada planta'];
+$('card').innerHTML=`<div><h2>${E(b.es)}</h2><small>${b.own?'Añadido a mano':E(nm(b.m))}</small><i class="tag ${s[2]}">${s[1]}</i><p>${when}</p>${NOV[b.id]?`<p><b>Cambio en el registro (${date(NOV[b.id][0])}):</b> ${NOV[b.id][3]!=NOV[b.id][4]?`de «${(S[NOV[b.id][3]]||S.IN)[1]}» a «${(S[NOV[b.id][4]]||S.IN)[1]}».`:`la próxima ITE pasa a ${NOV[b.id][6]?date(NOV[b.id][6]):'no tener fecha'}.`}</p>`:''}${b.own?'<button id="del">Quitar</button>':`<button id="fav" aria-pressed="${fav}">${fav?'En mi cartera':'Añadir a mi cartera'}</button>`}</div>
+<svg viewBox="0 0 290 330" role="img" aria-label="Esquema del edificio con el estado de sus partes"><path d="M42 78 145 28 248 78Z" style="fill:${c(0)}" stroke="var(--ink)" stroke-width="1.5"/><rect x="54" y="78" width="182" height="206" style="fill:${c(1)}" stroke="var(--ink)" stroke-width="1.5"/>${win}<rect x="54" y="78" width="9" height="206" style="fill:${c(2)}" stroke="var(--ink)"/><rect x="227" y="78" width="9" height="206" style="fill:${c(2)}" stroke="var(--ink)"/><path d="M243 78V296" style="stroke:${c(4)}" stroke-width="6"/><rect x="42" y="284" width="206" height="20" style="fill:${c(5)}" stroke="var(--ink)" stroke-width="1.5"/><path d="M0 284H42M248 284H290" stroke="var(--ink)" stroke-width="1.5"/></svg>
+<div id="parts">${b.g?P.map((p,i)=>{const v=b.now[i],o=b.g[i],f=o&&o<4&&v>3;return`<p><span>${p[0]}</span><b class="${v&&v<4?'u':''}">${f?`Reparado (antes, ${G[o][0].toLowerCase()})`:G[v][0]}</b></p>`}).join(''):'<p><span>No consta ninguna inspección publicada.</span></p>'}${b.y?`<p><span>Año de construcción</span><b>${b.y}</b></p>`:''}${b.e?`<p><span>Calificación energética</span><b>${E(b.e)}</b></p>`:''}${b.a?A.map((t,i)=>`<p><span>${t}</span><b>${b.a[i]=='1'?'Accesible':'No accesible'}</b></p>`).join(''):''}</div>`;
+$('txt').innerHTML=html(inf(b));const ay=ayudas(b);$('ayt').textContent=ay.length?`Según el registro, ${b.es} podría optar a:`:`Con los datos del registro no se identifica una ayuda clara para ${b.es}.`;
+$('ayl').innerHTML=ay.map(a=>`<div><b>${a[0]}</b><span>${E(a[1])}</span><span>${a[2]}</span></div>`).join('');$('ofi').textContent=`Para confirmar importes y requisitos: ${ofi(b)}.`;
+if($('fav'))$('fav').onclick=()=>{if(fav)mia=mia.filter(x=>x!=b.id);else{mia.push(b.id);mm[b.id]=b.m}save();draw()};
+if($('del'))$('del').onclick=()=>{own.splice(own.findIndex(o=>o.d==b.es&&o.n==b.n),1);try{localStorage.setItem('ite-own',JSON.stringify(own))}catch{};B.splice(B.indexOf(b),1);sel=vis.find(x=>x!=b)?.id;draw()}}
+let pts=[];const col=v=>{const e=$('map');e.style.color=v;return getComputedStyle(e).color};
+function map(){const el=$('map'),w=el.clientWidth||600,h=320,r=devicePixelRatio||1;el.width=w*r;el.height=h*r;const x=el.getContext('2d');x.scale(r,r);
+const V=new Set(vis),A=B.filter(b=>b.m==mun&&b.x);if(!A.length){pts=[];return}const q=(k,f)=>A.map(b=>b[k]).sort((a,b)=>a-b)[Math.floor((A.length-1)*f)],s=cur();
+const z0=Math.min(w/Math.max(300,q('x',.85)-q('x',.15)),h/Math.max(300,q('z',.85)-q('z',.15)))*.8*zf,cx=zf>1&&s?.x&&s.m==mun?s.x:q('x',.5),cy=zf>1&&s?.x&&s.m==mun?s.z:q('z',.5);
+const C={fix:col('var(--red)'),ven:col('var(--am)'),o:col('var(--soft)'),off:col('var(--con)'),ink:col('var(--ink)')};
+pts=A.map(b=>[w/2+(b.x-cx)*z0,h/2-(b.z-cy)*z0,b]).filter(p=>p[0]>0&&p[1]>0&&p[0]<w&&p[1]<h);
+const dot=(p,R,f)=>{x.beginPath();x.arc(p[0],p[1],R,0,7);x.fillStyle=f;x.fill()};
+for(const p of pts)if(!V.has(p[2]))dot(p,2.2,C.off);for(const p of pts)if(V.has(p[2]))dot(p,A.length>3000&&zf<2?3:4.5,C[p[2].st[0]]||C.o);
+const p=pts.find(p=>p[2].id==sel);if(p){dot(p,7,C[p[2].st[0]]||C.o);x.lineWidth=2.5;x.strokeStyle=C.ink;x.stroke()}}
+const save=()=>{try{localStorage.setItem('ite-cartera',JSON.stringify(mia));localStorage.setItem('ite-cartera-mun',JSON.stringify(mm))}catch{}},draw=()=>{list();card();map()};
+async function load(m,keep){const n=++seq;mun=m;$('act').textContent=actu(m)?`Datos de ${MUN.find(x=>x[0]==m)[3]} actualizados el ${date(actu(m))}.`:'';$('mun').value=m;zf=1;$('list').innerHTML='<p>Cargando el registro…</p>';$('q').placeholder=m=='mutriku'?'Sanmikolla 1':'Calle y número';
+try{const o=[...new Set(mia.map(i=>mm[i]))].filter(x=>x!=m),R=await Promise.all([get(m),...o.map(x=>get(x).catch(()=>[]))]);if(n!=seq)return;
+B=R[0].map(r=>mk(r,m));o.forEach((x,i)=>{for(const r of R[i+1])if(mia.includes(r[0]))B.push(mk(r,x))});
+own.forEach((o,i)=>B.push(fin({m:'',own:1,id:'own'+i,es:o.d,eu:o.d,c:o.d,p:'',y:o.y,n:o.n,s:D(o.n)<T?'PE':'EP',g:0,k:0,a:'',x:0,z:0})));
+list();if(!keep||!cur())sel=(m=='mutriku'&&!keep?84048:0)||vis[0]?.id||B[0]?.id;draw()}
+catch{if(n==seq)$('list').innerHTML='<p>No se ha podido cargar el registro. Vuelva a elegir el municipio.</p>'}}
+const pick=(id,t)=>{const y=$('list').scrollTop;sel=isNaN(id)?id:+id;draw();$('list').scrollTop=y;if(t&&innerWidth<821)$('card').scrollIntoView()};
+const mun_=()=>$('mun').innerHTML=[...new Set(MUN.map(m=>m[3]))].sort().map(p=>`<optgroup label="${E(p)}">${MUN.filter(m=>m[3]==p).map(m=>`<option value="${E(m[0])}">${E(m[1])}</option>`).join('')}</optgroup>`).join('');
+$('mun').onchange=e=>{Q=$('q').value='';fl='fix';history.replaceState(null,'','#'+e.target.value);load(e.target.value)};
+$('list').onclick=e=>{const x=e.target.closest('[data-i]');if(x)pick(x.dataset.i,1)};
+$('map').onclick=e=>{let k,m=196;for(const p of pts){const d=(p[0]-e.offsetX)**2+(p[1]-e.offsetY)**2;if(d<m){m=d;k=p}}if(k)pick(k[2].id)};
+$('zi').onclick=()=>{zf=Math.min(16,zf*1.8);map()};$('zo').onclick=()=>{zf=Math.max(.2,zf/1.8);map()};
+$('chips').onclick=e=>{const x=e.target.closest('button');if(x){fl=x.dataset.f;Q=$('q').value='';list();if(vis[0])sel=vis[0].id;draw()}};
+$('q').oninput=()=>{Q=$('q').value;list();if(N(Q)&&vis[0])sel=vis[0].id;draw()};
+const TY=/\b(calle|kalea|paseo|ibilbidea|pasealekua|plaza|enparantza|avenida|etorbidea|barrio|auzoa|bajada|jaitsiera|camino|bidea|c|n|no|num|gipuzkoa)\b/g,cl=s=>N(s).replace(TY,' ').replace(/\s+/g,' ').trim();
+$('go').onclick=()=>{const ln=$('ta').value.split('\n').map(x=>x.trim()).filter(Boolean),miss=[],tn=N(nm(mun).split(' / ')[0]);let ok=0;const loc=B.filter(b=>b.m==mun);
+for(const l of ln){let t=N(l.replace(/\b20\d{3}\b/,''));if(t.endsWith(' '+tn))t=t.slice(0,-tn.length);t=cl(t);const m=t.match(/^(.*?) (\d+(?: ?[a-z])?)$/),h=m?loc.filter(b=>cl(b.c)==m[1]&&N(b.p).replace(/ /g,'')==m[2].replace(/ /g,'')):[];
+if(h.length==1){ok++;if(!mia.includes(h[0].id)){mia.push(h[0].id);mm[h[0].id]=mun}}else miss.push(l+(h.length>1?' (varias posibles)':''))}
+save();if(ok){fl='mia';Q=$('q').value='';list();if(vis[0])sel=vis[0].id}draw();
+$('res').textContent=`${ok} de ${ln.length} localizadas en ${nm(mun)}.${miss.length?' Sin localizar: '+miss.join('; ')+'.':''}`};
+for(const l of['es','eu'])$(l).onclick=()=>{L=l;$('es').setAttribute('aria-pressed',l=='es');$('eu').setAttribute('aria-pressed',l=='eu');$('txt').lang=l;card()};
+$('cp').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText(plain(inf(cur())))}catch{ok=0}$('cp').textContent=ok?'Copiado':'Seleccione el texto';setTimeout(()=>$('cp').textContent='Copiar texto',2000)};
+window.claude?.hot?.snapshot?.(()=>({mun,sel,L,fl,Q,ta:$('ta').value,v3:1}));
+const go=async d=>{try{const n=[];[MUN,EST]=await Promise.all([js('indice'),js('estado')]);for(const x of await js('novedades').catch(()=>n))NOV[x[2]]=x;mun_()}catch{$('list').innerHTML='<p>No se han podido cargar los datos. Recargue la página.</p>';return}const h=location.hash.slice(1),H=MUN.some(m=>m[0]==h)?h:'';if(d?.v3){sel=d.sel;fl=d.fl;Q=$('q').value=d.Q;$('ta').value=d.ta;await load(d.mun,1);if(d.L=='eu')$('eu').click()}else await load(H||(MUN.some(m=>m[0]=='mutriku')?'mutriku':MUN[0][0]))};
+const ro=new ResizeObserver(map);ro.observe($('mapa'));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',map);const mo=new MutationObserver(map);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}</script></body></html>
