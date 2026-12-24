@@ -16,10 +16,11 @@ button{cursor:pointer;font-weight:600}button[aria-pressed=true]{background:var(-
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .w{padding-inline:max(16px,calc((100vw - 1200px)/2))}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body class="home">
+</style>
+<link rel="stylesheet" href="lib/leaflet.css"></head><body class="home">
 <style>header{padding-block:28px 22px;border-bottom:4px solid var(--red);display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:12px 32px;align-items:end}header p{max-width:66ch;margin-top:8px}header label{display:grid;gap:4px}@media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}</style>
 <header class="w"><div id="ti"><h1><a href="#inicio">Inspección técnica de edificios en Euskadi</a></h1><p>Consulta del estado, los plazos y las ayudas de cada edificio, con un informe listo para la junta de propietarios.</p><small id="act"></small></div>
-<div id="mb"><label for="mun"><small>Buscar municipio</small></label><input id="mun" role="combobox" aria-expanded="false" aria-controls="munl" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Escriba un municipio"><ul id="munl" role="listbox" aria-label="Municipios" hidden></ul><div id="rap"></div></div><div id="cif"></div><figure id="em"><canvas id="emap" role="img" aria-label="Mapa de Euskadi dibujado con los edificios del registro"></canvas><output id="et" hidden></output><figcaption>Mapa dibujado con los edificios del registro. En ocre, zonas donde alguno tiene defectos fuera de plazo. Pulse una para abrir su municipio.</figcaption></figure></header>
+<div id="mb"><label for="mun"><small>Buscar municipio</small></label><input id="mun" role="combobox" aria-expanded="false" aria-controls="munl" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Escriba un municipio"><ul id="munl" role="listbox" aria-label="Municipios" hidden></ul><div id="rap"></div><small id="ha" role="status" hidden></small></div><div id="cif"></div><figure id="em"><canvas id="emap" role="img" aria-label="Mapa de Euskadi dibujado con los edificios del registro"></canvas><output id="et" hidden></output><figcaption>Mapa dibujado con los edificios del registro. Cuanto más ocre, mayor proporción con defectos fuera de plazo. Pulse un municipio para abrirlo.</figcaption></figure></header>
 <style>
 h1 a{text-decoration:none}header:not(.x) #act{display:block}
 body:not(.home) #rap,body:not(.home) #cif,body:not(.home) #em,body:not(.home) #uso{display:none}
@@ -33,7 +34,7 @@ body:not(.home) #rap,body:not(.home) #cif,body:not(.home) #em,body:not(.home) #u
 #rap{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}#rap button{border:0;background:none;color:#fff;padding:0;text-decoration:underline;text-decoration-color:#fff8;text-underline-offset:4px;font-weight:400}#rap button:hover{text-decoration-color:#e3b341}#rap .m{font-weight:700;color:#f0c75c}
 #cif{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:28px;padding-top:20px;border-top:1px solid #fff4}#cif span{font-size:16px;line-height:1.3;max-width:15ch}#cif b{display:block;font:600 34px/1.1 "Source Serif 4",Georgia,serif}#cif .o b{color:#f0c75c}
 #em{margin:0;position:relative;align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto}#emap{width:100%;height:100%;min-height:300px;display:block;cursor:pointer}#em figcaption{font-size:15px;color:#fffc;max-width:60ch;justify-self:end}
-#et{position:absolute;background:#fff;color:#1b1b1b;font-weight:600;padding:4px 10px;pointer-events:none;transform:translate(-50%,-150%);white-space:nowrap}#et[hidden]{display:none}
+#et{position:absolute;background:#fff;color:#1b1b1b;font-weight:600;padding:4px 10px;pointer-events:none;transform:translate(-50%,-100%);display:grid;line-height:1.3;max-width:250px;width:max-content}#et b{font-size:17px}#et span{font-weight:400;font-size:15px}#et[hidden]{display:none}
 #uso{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;padding-block:44px}#uso div{border-top:4px solid var(--ink);padding-top:14px;display:grid;gap:6px;align-content:start}#uso h2{font-size:23px}
 @media(max-width:820px){.home header{grid-template-columns:minmax(0,1fr);grid-template-rows:none;min-height:0;padding-block:28px 20px}.home header>*{grid-area:auto!important}#em{margin-top:20px}#emap{height:74vw;min-height:0}#em figcaption{justify-self:start}#uso{grid-template-columns:minmax(0,1fr);gap:24px}#cif{gap:12px 28px}#cif b{font-size:29px}}
 </style>
@@ -54,12 +55,17 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;pad
 #card>div:first-child{grid-column:1/-1;display:grid;gap:8px;justify-items:start}
 #card svg{width:100%;height:auto;display:block}
 #parts{display:grid}#parts p{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--con);font-size:16px}#parts b{text-align:right;font-weight:600}.u{color:var(--red)}
-#mapa{margin-top:24px}#mapa div{display:flex;gap:8px;align-items:center;margin-bottom:8px}#mapa h3{flex:1}#mapa button{width:44px;padding:0}#map{width:100%;height:320px;display:block;background:var(--pale);cursor:pointer}
+#mapa{margin-top:24px}#mapa h3{flex:1}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){#card{grid-template-columns:minmax(0,1fr);padding:16px}}
 </style>
 <main class="w"><section aria-label="Edificios"><label for="q"><small>Buscar por calle y número</small></label><input id="q" type="search"><div id="list"><p>Cargando el registro…</p></div><div id="pg" hidden><button id="pa">Anterior</button><small id="pn" role="status"></small><button id="ps">Siguiente</button></div></section>
 <div><section id="card" aria-live="polite"></section>
-<section id="mapa"><div><h3>Situación en el municipio</h3><button id="zi" aria-label="Acercar el mapa">+</button><button id="zo" aria-label="Alejar el mapa">−</button></div><canvas id="map" role="img" aria-label="Mapa de puntos de los edificios"></canvas><small>Cada punto es un edificio. Granate: defectos fuera de plazo. Ocre: inspección sin hacer o caducada.</small></section></div></main>
+<section id="mapa"><div class="mt"><h3>Dónde está</h3><button id="loc">Buscar por mi ubicación</button></div><p id="lm" role="status" hidden></p><div id="map" aria-label="Mapa de calles con los edificios del municipio"></div>
+<div class="ley"><span><i style="background:#8f1d1d"></i>Defectos fuera de plazo</span><span><i style="background:#e3b341"></i>ITE sin hacer o caducada</span><span><i style="background:#8a8a86"></i>Resto de edificios</span></div></section>
+<style>#mapa .mt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#lm{margin-bottom:8px}#map{height:400px;border:1px solid var(--con);background:#e9e9e6;z-index:0;cursor:auto}#map .leaflet-container,#map{font:14px/1.4 "Source Sans 3",system-ui,sans-serif}
+.ley{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:15px;color:var(--soft)}.ley span{display:flex;align-items:center;gap:7px}.ley i{width:13px;height:13px;border-radius:50%;flex:none}
+#map .leaflet-tooltip{background:#fff;color:#1b1b1b;border:0;border-radius:2px;font-size:15px;font-weight:600;box-shadow:0 2px 8px #0005}#map .leaflet-bar a{width:44px;height:44px;line-height:44px;color:#1b1b1b;background:#fff}
+.pin{border-radius:50%;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #fff,0 0 0 5px #1b1b1b55;box-sizing:border-box}</style></div></main>
 <style>
 #hoja{background:var(--pale);padding-block:36px 40px}#hoja .t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;max-width:860px}#hoja .t h2{flex:1 1 240px}
 #txt{background:#fff;color:#1b1b1b;border:1px solid var(--con);border-top:6px solid #8f1d1d;padding:clamp(20px,5vw,56px);max-width:860px;overflow-wrap:anywhere}
@@ -74,6 +80,7 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;pad
 <style>#lote summary{cursor:pointer;min-height:44px;font:600 21px/1.3 "Source Serif 4",Georgia,serif;padding-block:8px}#lote details[open]{display:grid;gap:12px}#lote details>*+*{margin-top:12px}</style>
 <section id="lote" class="w"><details><summary>¿Lleva varios edificios? Guárdelos en una lista</summary><p>Pensado para administradores de fincas. En lugar de buscar los edificios uno a uno, pegue aquí sus direcciones y quedarán guardadas juntas en «Mis edificios», con su estado y sus plazos.</p><label for="ta"><small id="tl">Una dirección por línea, por ejemplo: Calle Mayor 5</small></label><textarea id="ta" placeholder="Calle Mayor 5&#10;Calle Mayor 7"></textarea><div><button id="go">Guardar en mis edificios</button><small id="res" role="status">La lista se guarda solo en este navegador.</small></div></details></section>
 <footer class="w"><small>Proyecto independiente en fase de prototipo. No es una web oficial ni sustituye a la consulta del registro. Datos: Euskoregite, <a href="https://opendata.euskadi.eus/catalogo/-/inspeccion-tecnica-de-edificios-de-euskadi-euskoregite/">Open Data Euskadi</a>, licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, transformados para esta consulta. El registro puede contener errores o retrasos; cada caso debe confirmarse con el ayuntamiento.</small></footer>
+<script src="lib/leaflet.js"></script>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const P=[['Cubierta','Estalkia'],['Fachadas','Fatxadak'],['Estructura','Egitura'],['Suministro de agua','Ur-hornidura'],['Desagües','Hustubideak'],['Cimentación','Zimenduak']];
@@ -81,7 +88,7 @@ const G=[['Sin dato','Daturik ez'],['Inmediata','Berehalakoa'],['Muy urgente','O
 const S={S1:['fix','Defectos fuera de plazo','r',0],S2:['fix','Defectos fuera de plazo','r',1],S3:['fix','Defectos fuera de plazo','r',2],PC:['ven','ITE caducada','a',3],PE:['ven','ITE sin hacer','a',4],SP:['obra','Subsanación parcial','g',5],P1:['obra','Defectos en plazo','g',5],AF:['dia','Al día','g',7],P4:['dia','Al día','g',7],SU:['dia','Subsanada','g',7],EP:['dia','ITE aún no exigible','g',8],IN:['nd','Sin determinar','n',9],EX:['nd','Exento','n',9]};
 const F=[['','Edificios'],['nov','Con cambios recientes'],['fix','Defectos fuera de plazo'],['ven','ITE sin hacer o caducada'],['prox','Vencen en 12 meses'],['dia','Sin actuación pendiente'],['mia','Mis edificios']];
 let MUN=[],EST={provincias:{}},NOV={};const DEB=['ermua','mutriku','deba','eibar','elgoibar','mendaro','soraluze-placencia-de-las-armas'];
-let own=[],mia=[],mm={},mun='',sel=0,L='es',fl='fix',Q='',B=[],zf=1,vis=[],seq=0;
+let own=[],mia=[],mm={},mun='',sel=0,L='es',fl='fix',Q='',B=[],vis=[],seq=0;
 try{own=JSON.parse(localStorage.getItem('ite-own'))||[];mia=JSON.parse(localStorage.getItem('ite-cartera'))||[];mm=JSON.parse(localStorage.getItem('ite-cartera-mun'))||{}}catch{}
 mia.forEach(i=>mm[i]??='mutriku');
 const T=new Date();T.setHours(0,0,0,0);const D=n=>{const[a,b,c]=n.split('-');return new Date(a,b-1,c)};
@@ -134,21 +141,42 @@ $('txt').innerHTML=html(inf(b));const ay=ayudas(b);$('ayt').textContent=ay.lengt
 $('ayl').innerHTML=ay.map(a=>`<div><b>${a[0]}</b><span>${E(a[1])}</span><span>${a[2]}</span></div>`).join('');$('ofi').textContent=`Para confirmar importes y requisitos: ${ofi(b)}.`;
 if($('fav'))$('fav').onclick=()=>{if(fav)mia=mia.filter(x=>x!=b.id);else{mia.push(b.id);mm[b.id]=b.m}save();draw()};
 if($('del'))$('del').onclick=()=>{own.splice(own.findIndex(o=>o.d==b.es&&o.n==b.n),1);try{localStorage.setItem('ite-own',JSON.stringify(own))}catch{};B.splice(B.indexOf(b),1);sel=vis.find(x=>x!=b)?.id;draw()}}
-let pts=[];const col=v=>{const e=$('map');e.style.color=v;return getComputedStyle(e).color};
-function map(){const el=$('map'),w=el.clientWidth||600,h=320,r=devicePixelRatio||1;el.width=w*r;el.height=h*r;const x=el.getContext('2d');x.scale(r,r);
-const V=new Set(vis),A=B.filter(b=>b.m==mun&&b.x);if(!A.length){pts=[];return}const q=(k,f)=>A.map(b=>b[k]).sort((a,b)=>a-b)[Math.floor((A.length-1)*f)],s=cur();
-const z0=Math.min(w/Math.max(300,q('x',.85)-q('x',.15)),h/Math.max(300,q('z',.85)-q('z',.15)))*.8*zf,cx=zf>1&&s?.x&&s.m==mun?s.x:q('x',.5),cy=zf>1&&s?.x&&s.m==mun?s.z:q('z',.5);
-const C={fix:col('var(--red)'),ven:col('var(--am)'),o:col('var(--soft)'),off:col('var(--con)'),ink:col('var(--ink)')};
-pts=A.map(b=>[w/2+(b.x-cx)*z0,h/2-(b.z-cy)*z0,b]).filter(p=>p[0]>0&&p[1]>0&&p[0]<w&&p[1]<h);
-const dot=(p,R,f)=>{x.beginPath();x.arc(p[0],p[1],R,0,7);x.fillStyle=f;x.fill()};
-for(const p of pts)if(!V.has(p[2]))dot(p,2.2,C.off);for(const p of pts)if(V.has(p[2]))dot(p,A.length>3000&&zf<2?3:4.5,C[p[2].st[0]]||C.o);
-const p=pts.find(p=>p[2].id==sel);if(p){dot(p,7,C[p[2].st[0]]||C.o);x.lineWidth=2.5;x.strokeStyle=C.ink;x.stroke()}}
+// UTM 30N (ETRS89) <-> latitud y longitud
+const UA=6367449.14577*.9996,UB=[8.37731820624e-4,7.60852777357e-7,1.19764550330e-9],UD=[8.37732164057e-4,5.90587015222e-8,1.67348266534e-10],UQ=Math.sqrt(.00669438002290);
+function ll(X,Y){const xi=Y/UA,et=(X-5e5)/UA;let a=xi,b=et;UD.forEach((d,j)=>{const k=2*(j+1);a-=d*Math.sin(k*xi)*Math.cosh(k*et);b-=d*Math.cos(k*xi)*Math.sinh(k*et)});
+const ch=Math.asin(Math.sin(a)/Math.cosh(b));let p=ch;for(let i=0;i<6;i++)p=2*Math.atan(Math.exp(Math.asinh(Math.tan(ch))+UQ*Math.atanh(UQ*Math.sin(p))))-Math.PI/2;return[p*180/Math.PI,-3+Math.atan2(Math.sinh(b),Math.cos(a))*180/Math.PI]}
+function utm(la,lo){const p=la*Math.PI/180,l=(lo+3)*Math.PI/180,t=Math.sinh(Math.atanh(Math.sin(p))-UQ*Math.atanh(UQ*Math.sin(p))),x=Math.atan2(t,Math.cos(l)),e=Math.atanh(Math.sin(l)/Math.sqrt(1+t*t));let a=x,b=e;UB.forEach((d,j)=>{const k=2*(j+1);a+=d*Math.sin(k*x)*Math.cosh(k*e);b+=d*Math.cos(k*x)*Math.sinh(k*e)});return[5e5+UA*b,UA*a]}
+let M,ML,MR,MS,mm_='',ms_=null,MB,cerca=0;
+const rad=()=>{const z=M.getZoom();return z<14?2.5:z<16?4:z<17?6:8};
+function map(){if(!mun||!window.L)return;const A=B.filter(b=>b.m==mun&&b.x);if(!A.length)return;
+if(!M){M=window.L.map('map',{scrollWheelZoom:false,maxZoom:19});M.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');MR=window.L.canvas({padding:.3});
+const ign=window.L.tileLayer('https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo-gris&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix={z}&TileCol={x}&TileRow={y}',{maxZoom:19,attribution:'Mapa: <a href="https://www.ign.es/">Instituto Geográfico Nacional</a>, CC BY 4.0'}).addTo(M);let bad=0,ok=0;
+ign.on('tileload',()=>ok++).on('tileerror',()=>{if(!ok&&++bad==4){M.removeLayer(ign);window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(M)}});
+M.on('click',()=>M.scrollWheelZoom.enable()).on('mouseout',()=>M.scrollWheelZoom.disable()).on('zoomend',()=>ML&&ML.eachLayer(c=>c.setRadius(rad())))}
+M.invalidateSize();
+if(mm_!=mun||MB!=B){const q=(k,f)=>A.map(b=>b[k]).sort((a,b)=>a-b)[Math.floor((A.length-1)*f)];ML&&ML.remove();ms_=null;
+M.fitBounds([ll(q('x',.12),q('z',.12)),ll(q('x',.88),q('z',.88))],{animate:false,maxZoom:16});
+const T=window.L.tooltip({direction:'top',offset:[0,-6]});ML=window.L.featureGroup();const o={dia:0,obra:0,nd:0,ven:1,fix:2};
+A.sort((a,b)=>o[a.st[0]]-o[b.st[0]]).forEach(b=>{const v=b.st[0],c=window.L.circleMarker(ll(b.x,b.z),{renderer:MR,radius:rad(),weight:1,color:'#fff',fillOpacity:v=='fix'||v=='ven'?.95:.6,fillColor:v=='fix'?'#8f1d1d':v=='ven'?'#e3b341':'#8a8a86'});c.b=b;ML.addLayer(c)});
+ML.on('mouseover',e=>{if(e.layer.b.id!=sel)T.setLatLng(e.layer.getLatLng()).setContent(E(e.layer.b.es)).addTo(M)}).on('mouseout',()=>T.remove()).on('click',e=>{T.remove();pick(e.layer.b.id)});ML.addTo(M);
+if(mm_!=mun&&!cerca)ms_=sel;mm_=mun;MB=B}
+const s=cur();if(MS){MS.remove();MS=0}if(!s||!s.x||s.m!=mun)return;const p=ll(s.x,s.z),c={fix:'#8f1d1d',ven:'#e3b341'}[s.st[0]]||'#8a8a86';
+MS=window.L.marker(p,{keyboard:false,icon:window.L.divIcon({className:'',html:`<div class="pin" style="width:26px;height:26px;background:${c}"></div>`,iconSize:[26,26]})}).bindTooltip(E(s.es),{permanent:true,direction:'top',offset:[0,-14]}).addTo(M);
+if(ms_!=sel||cerca)M.setView(p,Math.max(17,M.getZoom()),{animate:false});ms_=sel;cerca=0}
+const dice=(t,e)=>{const m=e||$('lm');m.hidden=!t;m.textContent=t};
+function ubica(e,av){if(!navigator.geolocation)return dice('Este navegador no permite usar la ubicación.',av);dice('Buscando su ubicación…',av);
+navigator.geolocation.getCurrentPosition(async g=>{const[X,Y]=utm(g.coords.latitude,g.coords.longitude),S=[...new Set((MP?.celdas||[]).map(c=>[Math.hypot((c[0]+.5)*MP.paso-X,(c[1]+.5)*MP.paso-Y),c[4]]).filter(c=>c[0]<2000).sort((a,b)=>a[0]-b[0]).map(c=>c[1]))].slice(0,4);let k,m=1500;
+try{for(const i of S)for(const r of await get(MUN[i][0])){const d=r[15]?Math.hypot(r[15]-X,r[16]-Y):9e9;if(d<m){m=d;k=[MUN[i][0],r[0]]}}}catch{return dice('No se han podido cargar los datos. Inténtelo de nuevo.',av)}
+if(!k)return dice('No hay ningún edificio del registro cerca de su ubicación.',av);
+dice('',av);dice(`El edificio del registro más próximo está a unos ${Math.max(5,Math.round(m/5)*5)} m. Si no es el suyo, púlselo en el mapa.`);cerca=1;if(mun==k[0]){fl='';Q=$('q').value='';pick(k[1])}else{pend=k[1];mgo(k[0])}},
+x=>dice(x.code==1?'No ha dado permiso para usar la ubicación. Puede buscar por calle y número.':'No se ha podido obtener la ubicación. Pruebe a buscar por calle y número.',av),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
+let pend=0;
 const save=()=>{try{localStorage.setItem('ite-cartera',JSON.stringify(mia));localStorage.setItem('ite-cartera-mun',JSON.stringify(mm))}catch{}},draw=ir=>{list(ir);card();map()};
-async function load(m,keep){const n=++seq;mun=m;$('act').textContent=actu(m)?`Datos de ${MUN.find(x=>x[0]==m)[3]} actualizados el ${date(actu(m))}.`:'';$('mun').value=nm(m);$('tl').textContent=`Direcciones de ${nm(m)}, una por línea. Por ejemplo: Calle Mayor 5`;zf=1;$('pg').hidden=true;$('list').innerHTML='<p>Cargando el registro…</p>';$('q').placeholder='Calle y número';
+async function load(m,keep){const n=++seq;mun=m;$('act').textContent=actu(m)?`Datos de ${MUN.find(x=>x[0]==m)[3]} actualizados el ${date(actu(m))}.`:'';$('mun').value=nm(m);$('tl').textContent=`Direcciones de ${nm(m)}, una por línea. Por ejemplo: Calle Mayor 5`;$('pg').hidden=true;if(!cerca)dice('');$('list').innerHTML='<p>Cargando el registro…</p>';$('q').placeholder='Calle y número';
 try{const o=[...new Set(mia.map(i=>mm[i]))].filter(x=>x!=m),R=await Promise.all([get(m),...o.map(x=>get(x).catch(()=>[]))]);if(n!=seq)return;
 B=R[0].map(r=>mk(r,m));o.forEach((x,i)=>{for(const r of R[i+1])if(mia.includes(r[0]))B.push(mk(r,x))});
 own.forEach((o,i)=>B.push(fin({m:'',own:1,id:'own'+i,es:o.d,eu:o.d,c:o.d,p:'',y:o.y,n:o.n,s:D(o.n)<T?'PE':'EP',g:0,k:0,a:'',x:0,z:0})));
-list();if(!keep||!cur())sel=vis[0]?.id||B[0]?.id;draw()}
+list();if(pend){sel=pend;pend=0;fl='';list(1)}else if(!keep||!cur())sel=vis[0]?.id||B[0]?.id;draw()}
 catch{if(n==seq)$('list').innerHTML='<p>No se ha podido cargar el registro. Vuelva a elegir el municipio.</p>'}}
 const pick=(id,t)=>{sel=isNaN(id)?id:+id;draw(1);if(t&&innerWidth<821)$('card').scrollIntoView()};
 const mun_=()=>{};let mo_=[],mi=0;
@@ -165,8 +193,6 @@ $('munl').onpointerdown=e=>e.preventDefault();$('munl').onmousedown=e=>e.prevent
 $('munl').onclick=e=>{const x=e.target.closest('[data-m]');if(x)mgo(x.dataset.m)};
 $('pa').onclick=()=>{pg--;list()};$('ps').onclick=()=>{pg++;list()};
 $('list').onclick=e=>{const x=e.target.closest('[data-i]');if(x)pick(x.dataset.i,1)};
-$('map').onclick=e=>{let k,m=196;for(const p of pts){const d=(p[0]-e.offsetX)**2+(p[1]-e.offsetY)**2;if(d<m){m=d;k=p}}if(k)pick(k[2].id)};
-$('zi').onclick=()=>{zf=Math.min(16,zf*1.8);map()};$('zo').onclick=()=>{zf=Math.max(.2,zf/1.8);map()};
 $('chips').onclick=e=>{const x=e.target.closest('button');if(x){fl=x.dataset.f;Q=$('q').value='';list();if(vis[0])sel=vis[0].id;draw()}};
 $('q').oninput=()=>{Q=$('q').value;list();if(N(Q)&&vis[0])sel=vis[0].id;draw()};
 const TY=/\b(calle|kalea|paseo|ibilbidea|pasealekua|plaza|enparantza|avenida|etorbidea|barrio|auzoa|bajada|jaitsiera|camino|bidea|c|n|no|num|gipuzkoa)\b/g,cl=s=>N(s).replace(TY,' ').replace(/\s+/g,' ').trim();
@@ -177,20 +203,27 @@ save();if(ok){fl='mia';Q=$('q').value='';list();if(vis[0])sel=vis[0].id}draw();
 $('res').textContent=!ln.length?'Escriba al menos una dirección.':`Guardados ${ok} de ${ln.length} edificios de ${nm(mun)}.${ok?' Están arriba, en «Mis edificios».':''}${miss.length?' No se han encontrado: '+miss.join('; ')+'.':''}`};
 for(const l of['es','eu'])$(l).onclick=()=>{L=l;$('es').setAttribute('aria-pressed',l=='es');$('eu').setAttribute('aria-pressed',l=='eu');$('txt').lang=l;card()};
 $('cp').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText(plain(inf(cur())))}catch{ok=0}$('cp').textContent=ok?'Copiado':'Seleccione el texto';setTimeout(()=>$('cp').textContent='Copiar texto',2000)};
-let MP,ec=[];
+let MP,ec=[],hm=-1;
+const ROT=[['bilbao',0,1],['donostia',0,-1],['vitoria-gasteiz',1,0],['gernika-lumo',0,-1],['eibar',0,1],['laguardia',1,0]];
+const tono=t=>`rgb(${Math.round(255-15*t)},${Math.round(255-83*t)},${Math.round(255-225*t)})`;
 function emap(){if(!MP||mun)return;const el=$('emap'),w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio||1;if(!w)return;el.width=w*r;el.height=h*r;const x=el.getContext('2d');x.scale(r,r);
-const X=MP.celdas.map(c=>c[0]),Y=MP.celdas.map(c=>c[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),k=Math.min((w-16)/(x1-x0+1),(h-16)/(y1-y0+1)),ox=(w-k*(x1-x0))/2,oy=(h-k*(y1-y0))/2;
+const X=MP.celdas.map(c=>c[0]),Y=MP.celdas.map(c=>c[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),k=Math.min((w-16)/(x1-x0+1),(h-40)/(y1-y0+1)),ox=(w-k*(x1-x0))/2,oy=(h-k*(y1-y0))/2;
 ec=MP.celdas.map(c=>[ox+(c[0]-x0)*k,oy+(y1-c[1])*k,c]);
-const dot=(p,R,f)=>{x.fillStyle=f;x.beginPath();x.arc(p[0],p[1],R,0,7);x.fill()};
-for(const p of ec)dot(p,k*Math.min(.95,.26+Math.sqrt(p[2][2])*.055),p[2][2]>25?'#ffffffe6':p[2][2]>5?'#ffffff99':'#ffffff52');
-for(const p of ec)if(p[2][3])dot(p,k*Math.min(1.15,.24+Math.sqrt(p[2][3])*.17),'#f0b429')}
+for(const p of ec){const[,,n,f,m]=p[2],on=hm<0||m==hm;x.globalAlpha=on?Math.min(1,.38+Math.sqrt(n)*.11+(m==hm?.4:0)):.16;x.fillStyle=tono(Math.min(1,f/(n+6)/.16));x.beginPath();x.arc(p[0],p[1],k*Math.min(.95,.27+Math.sqrt(n)*.055)+(m==hm?.5:0),0,7);x.fill()}
+x.globalAlpha=1;if(hm>=0)return;x.font=`600 ${w<500?13:16}px "Source Sans 3",sans-serif`;x.lineJoin='round';x.strokeStyle='#7a1717';x.lineWidth=5;x.fillStyle='#fff';
+for(const[s,dx,dy]of ROT.slice(0,w<500?3:6)){const i=MUN.findIndex(m=>m[0]==s),P=ec.filter(p=>p[2][4]==i).sort((a,b)=>b[2][2]-a[2][2])[0];if(!P)continue;const c=k*(i>=0&&MUN[i][2]>5000?7:3),t=MUN[i][1].split(' / ')[0].split('/')[0];x.textAlign=dx<0?'right':dx>0?'left':'center';x.textBaseline=dy<0?'bottom':dy>0?'top':'middle';const X=P[0]+dx*c,Y=P[1]+dy*c;x.strokeText(t,X,Y);x.fillText(t,X,Y)}}
 const near=e=>{let k,m=400;for(const p of ec){const d=(p[0]-e.offsetX)**2+(p[1]-e.offsetY)**2;if(d<m){m=d;k=p}}return k};
-$('emap').onpointermove=e=>{const p=near(e),t=$('et');t.hidden=!p;if(p){t.textContent=MUN[p[2][4]][1];t.style.left=Math.max(70,Math.min($('emap').clientWidth-70,p[0]))+'px';t.style.top=Math.max(40,p[1])+'px'}};
-$('emap').onpointerleave=()=>$('et').hidden=true;$('emap').onclick=e=>{const p=near(e);if(p)mgo(MUN[p[2][4]][0])};
-function home(){++seq;mun='';document.body.className='home';document.title='Control de ITE por edificio';mcl();$('mun').value='';$('et').hidden=true;
-const big=[...MUN].sort((a,b)=>b[2]-a[2]).slice(0,4);$('rap').innerHTML=(mia.length?`<button class="m" data-m="">Mis edificios (${mia.length})</button>`:'')+big.map(m=>`<button data-m="${E(m[0])}">${E(m[1].split(' / ')[0])}</button>`).join('');
+const marca=p=>{const m=p?p[2][4]:-1,t=$('et');if(m!=hm){hm=m;emap()}t.hidden=!p;if(!p)return;const[n,f]=MP.mun[m],C=ec.filter(q=>q[2][4]==m),cx=C.reduce((a,q)=>a+q[0],0)/C.length,cy=Math.min(...C.map(q=>q[1]));
+t.innerHTML=`<b>${E(MUN[m][1])}</b><span>${f?`${f.toLocaleString('es-ES')} de ${n.toLocaleString('es-ES')} edificios con defectos fuera de plazo`:`${n.toLocaleString('es-ES')} edificios, ninguno con defectos fuera de plazo`}</span>`;
+const W=$('emap').clientWidth,tw=t.offsetWidth/2;t.style.left=Math.max(tw,Math.min(W-tw,cx))+'px';t.style.top=Math.max(t.offsetHeight+4,cy-10)+'px'};
+let tap=-1;$('emap').onpointermove=e=>{if(e.pointerType!='touch')marca(near(e))};
+$('emap').onpointerleave=e=>{if(e.pointerType!='touch')marca()};
+$('emap').onclick=e=>{const p=near(e);if(!p){tap=-1;return marca()}const m=p[2][4];if(e.pointerType=='touch'&&tap!=m){tap=m;return marca(p)}tap=-1;mgo(MUN[m][0])};
+function home(){dice('');dice('',$('ha'));++seq;mun='';document.body.className='home';document.title='Control de ITE por edificio';mcl();$('mun').value='';hm=tap=-1;$('et').hidden=true;
+const big=[...MUN].sort((a,b)=>b[2]-a[2]).slice(0,4);$('rap').innerHTML=(mia.length?`<button class="m" data-m="">Mis edificios (${mia.length})</button>`:'')+'<button id="cer" class="m">Cerca de mí</button>'+big.map(m=>`<button data-m="${E(m[0])}">${E(m[1].split(' / ')[0])}</button>`).join('');
 if(MP)$('cif').innerHTML=[['','edificios en el registro'],['o','con defectos fuera de plazo'],['','con la ITE sin hacer o caducada']].map((t,i)=>`<span class="${t[0]}"><b>${MP.total[i].toLocaleString('es-ES')}</b>${t[1]}</span>`).join('');emap()}
-$('rap').onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.m)mgo(x.dataset.m);else{const m=mm[mia[0]];mgo(m);fl='mia'}};
+$('loc').onclick=()=>ubica();
+$('rap').onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.id=='cer')return ubica(e,$('ha'));if(x.dataset.m)mgo(x.dataset.m);else{const m=mm[mia[0]];mgo(m);fl='mia'}};
 function route(){const h=location.hash.slice(1),M=MUN.find(m=>m[0]==h);if(!M)return home();if(mun==h&&!document.body.className)return;document.body.className='';document.title='ITE en '+M[1];scrollTo(0,0);load(h)}
 addEventListener('hashchange',route);
 const go=async()=>{try{const n=[];[MUN,EST,MP]=await Promise.all([js('indice'),js('estado'),js('mapa').catch(()=>null)]);for(const x of await js('novedades').catch(()=>n))NOV[x[2]]=x}catch{$('act').textContent='No se han podido cargar los datos. Recargue la página.';$('ti').append('No se han podido cargar los datos. Recargue la página.');return}
