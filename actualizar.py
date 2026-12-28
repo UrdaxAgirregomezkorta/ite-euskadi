@@ -106,9 +106,14 @@ def transformar(ruta):
     return out
 
 
+def suelto(r):
+    """Cubierta o fachada con un defecto de grado 1 a 3 sin reparar: lo que conviene mirar cuando hay viento."""
+    return bool(r[9]) and any(0 < ((r[10] and r[10][i]) or r[9][i]) < 4 for i in (0, 1))
+
+
 def generar_mapa(indice, paso=500):
-    """Agrupa los edificios en celdas de 500 m para el mapa de la portada."""
-    celdas, tot, por_mun = {}, [0, 0, 0], []
+    """Agrupa los edificios en celdas de 500 m para el mapa de la portada y cuenta los que conviene revisar con viento."""
+    celdas, tot, por_mun, viento = {}, [0, 0, 0], [], dict.fromkeys(PROVINCIAS.values(), 0)
     for k, i in enumerate(indice):
         por_mun.append([0, 0])
         for r in leer(SALIDA / f"{i[0]}.json", []):
@@ -118,13 +123,14 @@ def generar_mapa(indice, paso=500):
             por_mun[k][0] += 1
             por_mun[k][1] += mal
             tot[2] += r[7] in ("PE", "PC") and not r[8]
+            viento[i[3]] += suelto(r)
             if 460000 < r[15] < 606000 and 4695000 < r[16] < 4815000:
                 c = celdas.setdefault((r[15] // paso, r[16] // paso), [0, 0, {}])
                 c[0] += 1
                 c[1] += mal
                 c[2][k] = c[2].get(k, 0) + 1
     lista = [[x, y, c[0], c[1], max(c[2], key=c[2].get)] for (x, y), c in sorted(celdas.items())]
-    escribir(SALIDA / "mapa.json", json.dumps({"paso": paso, "total": tot, "mun": por_mun, "celdas": lista}, separators=(",", ":")))
+    escribir(SALIDA / "mapa.json", json.dumps({"paso": paso, "total": tot, "viento": viento, "mun": por_mun, "celdas": lista}, separators=(",", ":")))
 
 
 def main():
