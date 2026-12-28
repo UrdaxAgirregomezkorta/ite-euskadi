@@ -11,7 +11,7 @@ Web: https://urdaxagirregomezkorta.github.io/ite-euskadi/
 ## Datos
 
 - [Inspección técnica de edificios de Euskadi (Euskoregite)](https://opendata.euskadi.eus/catalogo/-/inspeccion-tecnica-de-edificios-de-euskadi-euskoregite/), de Open Data Euskadi, licencia CC BY 4.0. Datos transformados.
-- Predicción por zonas de Euskalmet, de Open Data Euskadi. La página la lee en el momento de la consulta y no necesita clave. Si no responde, todo lo demás funciona igual.
+- [Predicción meteorológica actual, por comarcas (Euskalmet)](https://opendata.euskadi.eus/catalogo/-/prediccion-meteorologica-actual/), de Open Data Euskadi, licencia CC BY. La página la lee en el momento de la consulta y no necesita clave. Si no responde, todo lo demás funciona igual.
 
 Dos avisos sobre el registro:
 
